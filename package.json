@@ -1,0 +1,11 @@
+{
+  "name": "llm-cost-calculator",
+  "version": "1.0.0",
+  "description": "TokenTally — LLM / AI API cost calculator and comparison tool. Models prompt caching, batch discounts and agentic context growth across providers. Client-side, no backend.",
+  "type": "module",
+  "scripts": {
+    "test": "node test.mjs"
+  },
+  "license": "MIT",
+  "private": true
+}

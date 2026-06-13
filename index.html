@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LLM API Cost Calculator — Caching, Batch & Agent Token Costs | TokenTally</title>
+<meta name="description" content="Free LLM API cost calculator that models what the others miss: prompt caching, batch discounts, and agent loops where context compounds every turn. Compare Claude, GPT, Gemini, Grok, DeepSeek, Llama and more by real monthly cost. No sign-up." />
+<meta name="theme-color" content="#e0852f" />
+<link rel="canonical" href="https://billyzhonguom.github.io/llm-cost-calculator/" />
+
+<meta property="og:type" content="website" />
+<meta property="og:title" content="TokenTally — LLM API Cost Calculator with caching, batch & agent modelling" />
+<meta property="og:description" content="The only LLM cost calculator that models prompt caching, batch discounts and agent context growth turn by turn. Compare providers by real monthly cost." />
+<meta property="og:url" content="https://billyzhonguom.github.io/llm-cost-calculator/" />
+<meta property="og:image" content="https://billyzhonguom.github.io/llm-cost-calculator/assets/og.png" />
+<meta property="og:site_name" content="TokenTally" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="TokenTally — LLM API Cost Calculator" />
+<meta name="twitter:description" content="Model prompt caching, batch discounts and the agent context-growth tax. Compare Claude, GPT, Gemini, DeepSeek and more." />
+<meta name="twitter:image" content="https://billyzhonguom.github.io/llm-cost-calculator/assets/og.png" />
+
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="styles.css" />
+
+<!--
+  MONETISATION SLOT: contextual developer ad (EthicalAds / Carbon) or a single named sponsor.
+  Activate by inserting the network script here. See MONETISATION.md for the full plan.
+-->
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "TokenTally — LLM API Cost Calculator",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "description": "Estimates the cost of LLM API usage including prompt caching, batch discounts and agentic context growth, and compares models across providers by monthly cost.",
+  "url": "https://billyzhonguom.github.io/llm-cost-calculator/"
+}
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="./" aria-label="TokenTally home">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-name">Token<b>Tally</b></span>
+  </a>
+  <div class="topbar-right">
+    <span class="stamp" title="Prices last verified from provider pages">prices <b id="stampDate">2026-06-13</b></span>
+    <a class="topbar-link" href="#how-it-works">How it works</a>
+    <a class="topbar-link" href="#compare">Compare</a>
+    <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+      <span class="theme-icon" aria-hidden="true"></span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <p class="eyebrow">LLM API cost calculator</p>
+      <h1>Know what your tokens cost <span class="hl">before</span> the invoice does.</h1>
+      <p class="lede">Most calculators stop at tokens times price. TokenTally models the costs that actually bite: <strong>prompt caching</strong>, <strong>batch discounts</strong>, and the <strong>agent loop</strong> where context piles up every turn and the bill compounds.</p>
+    </div>
+
+    <div class="tool">
+      <!-- INSTRUMENT (inputs) -->
+      <form class="panel inputs" id="calcForm" autocomplete="off">
+        <div class="panel-head"><h2>Workload</h2></div>
+
+        <div class="scenarios" id="scenarios" role="radiogroup" aria-label="Usage scenario">
+          <label class="scn"><input type="radio" name="scn" value="simple" />
+            <svg class="scn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 12h13"/><path d="M13 7l5 5-5 5"/></svg>
+            <span class="scn-name">Single call</span></label>
+          <label class="scn"><input type="radio" name="scn" value="chat" checked />
+            <svg class="scn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 5h14v10H9l-4 4z"/></svg>
+            <span class="scn-name">Chatbot</span></label>
+          <label class="scn"><input type="radio" name="scn" value="agent" />
+            <svg class="scn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M19 9a7 7 0 1 0-1.5 7"/><path d="M19 4v5h-5"/></svg>
+            <span class="scn-name">Agent</span></label>
+          <label class="scn"><input type="radio" name="scn" value="rag" />
+            <svg class="scn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7l8-3 8 3-8 3-8-3z"/><path d="M4 12l8 3 8-3"/><path d="M4 17l8 3 8-3"/></svg>
+            <span class="scn-name">RAG</span></label>
+          <label class="scn"><input type="radio" name="scn" value="batch" />
+            <svg class="scn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="7" cy="7" r="1.6"/><circle cx="12" cy="7" r="1.6"/><circle cx="17" cy="7" r="1.6"/><circle cx="7" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="17" cy="12" r="1.6"/><circle cx="7" cy="17" r="1.6"/><circle cx="12" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg>
+            <span class="scn-name">Batch</span></label>
+        </div>
+
+        <!-- per-scenario token fields -->
+        <div class="scn-fields" data-scn="simple" hidden>
+          <div class="field-row">
+            <div class="field"><label for="s_in">Input tokens</label>
+              <div class="input-suffixed"><input class="in" type="number" id="s_in" min="0" step="100" value="1500" /><span class="sfx">/ call</span></div></div>
+            <div class="field"><label for="s_out">Output tokens</label>
+              <div class="input-suffixed"><input class="in" type="number" id="s_out" min="0" step="100" value="600" /><span class="sfx">/ call</span></div></div>
+          </div>
+          <div class="field-row cache-only">
+            <div class="field"><label for="s_prefix">Cacheable prefix <span class="sub">system / docs</span></label>
+              <div class="input-suffixed"><input class="in" type="number" id="s_prefix" min="0" step="100" value="1000" /><span class="sfx">tok</span></div></div>
+            <div class="field"><label for="s_hit">Cache hit rate</label>
+              <div class="input-suffixed"><input class="in" type="number" id="s_hit" min="0" max="100" step="5" value="90" /><span class="sfx">%</span></div></div>
+          </div>
+          <div class="field"><label for="s_vol">Volume <span class="sub">calls per month</span></label>
+            <input class="in" type="number" id="s_vol" min="0" step="1000" value="50000" /></div>
+        </div>
+
+        <div class="scn-fields" data-scn="chat">
+          <div class="field-row">
+            <div class="field"><label for="c_sys">System prompt</label>
+              <div class="input-suffixed"><input class="in" type="number" id="c_sys" min="0" step="100" value="1200" /><span class="sfx">tok</span></div></div>
+            <div class="field"><label for="c_turns">Turns <span class="sub">back-and-forth</span></label>
+              <input class="in" type="number" id="c_turns" min="1" max="200" step="1" value="8" /></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="c_user">User message</label>
+              <div class="input-suffixed"><input class="in" type="number" id="c_user" min="0" step="20" value="120" /><span class="sfx">tok</span></div></div>
+            <div class="field"><label for="c_asst">Reply</label>
+              <div class="input-suffixed"><input class="in" type="number" id="c_asst" min="0" step="50" value="350" /><span class="sfx">tok</span></div></div>
+          </div>
+          <div class="field"><label for="c_vol">Volume <span class="sub">conversations per month</span></label>
+            <input class="in" type="number" id="c_vol" min="0" step="1000" value="20000" /></div>
+        </div>
+
+        <div class="scn-fields" data-scn="agent" hidden>
+          <div class="field-row">
+            <div class="field"><label for="a_sys">System + tools</label>
+              <div class="input-suffixed"><input class="in" type="number" id="a_sys" min="0" step="100" value="2500" /><span class="sfx">tok</span></div></div>
+            <div class="field"><label for="a_turns">Steps <span class="sub">per run</span></label>
+              <input class="in" type="number" id="a_turns" min="1" max="200" step="1" value="12" /></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="a_user">Added per step <span class="sub">tool output</span></label>
+              <div class="input-suffixed"><input class="in" type="number" id="a_user" min="0" step="100" value="900" /><span class="sfx">tok</span></div></div>
+            <div class="field"><label for="a_asst">Model output <span class="sub">per step</span></label>
+              <div class="input-suffixed"><input class="in" type="number" id="a_asst" min="0" step="100" value="700" /><span class="sfx">tok</span></div></div>
+          </div>
+          <div class="field"><label for="a_vol">Volume <span class="sub">agent runs per month</span></label>
+            <input class="in" type="number" id="a_vol" min="0" step="500" value="3000" /></div>
+        </div>
+
+        <div class="scn-fields" data-scn="rag" hidden>
+          <div class="field-row">
+            <div class="field"><label for="r_sys">Prompt template</label>
+              <div class="input-suffixed"><input class="in" type="number" id="r_sys" min="0" step="100" value="800" /><span class="sfx">tok</span></div></div>
+            <div class="field"><label for="r_ret">Retrieved chunks</label>
+              <div class="input-suffixed"><input class="in" type="number" id="r_ret" min="0" step="250" value="3500" /><span class="sfx">tok</span></div></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="r_q">Question</label>
+              <div class="input-suffixed"><input class="in" type="number" id="r_q" min="0" step="20" value="80" /><span class="sfx">tok</span></div></div>
+            <div class="field"><label for="r_a">Answer</label>
+              <div class="input-suffixed"><input class="in" type="number" id="r_a" min="0" step="50" value="450" /><span class="sfx">tok</span></div></div>
+          </div>
+          <div class="field cache-only"><label for="r_hit">Template cache hit rate</label>
+            <div class="input-suffixed"><input class="in" type="number" id="r_hit" min="0" max="100" step="5" value="90" /><span class="sfx">%</span></div></div>
+          <div class="field"><label for="r_vol">Volume <span class="sub">queries per month</span></label>
+            <input class="in" type="number" id="r_vol" min="0" step="1000" value="40000" /></div>
+        </div>
+
+        <div class="scn-fields" data-scn="batch" hidden>
+          <div class="field-row tri">
+            <div class="field"><label for="b_tpl">Template</label>
+              <div class="input-suffixed"><input class="in" type="number" id="b_tpl" min="0" step="50" value="600" /><span class="sfx">tok</span></div></div>
+            <div class="field"><label for="b_item">Per item</label>
+              <div class="input-suffixed"><input class="in" type="number" id="b_item" min="0" step="50" value="350" /><span class="sfx">tok</span></div></div>
+            <div class="field"><label for="b_out">Output</label>
+              <div class="input-suffixed"><input class="in" type="number" id="b_out" min="0" step="10" value="40" /><span class="sfx">tok</span></div></div>
+          </div>
+          <div class="field cache-only"><label for="b_hit">Template cache hit rate</label>
+            <div class="input-suffixed"><input class="in" type="number" id="b_hit" min="0" max="100" step="5" value="95" /><span class="sfx">%</span></div></div>
+          <div class="field"><label for="b_vol">Volume <span class="sub">items per month</span></label>
+            <input class="in" type="number" id="b_vol" min="0" step="10000" value="500000" /></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field"><label for="modelSel">Model</label>
+          <select class="in" id="modelSel" aria-label="Model"></select>
+        </div>
+
+        <div class="toggles">
+          <label class="toggle" id="cacheToggleWrap"><input type="checkbox" id="cacheToggle" checked /><span class="switch"></span>
+            <span class="t-text">Prompt caching<span class="muted" id="cacheHint">reuse a cached prefix at the read rate</span></span></label>
+          <label class="toggle" id="batchToggleWrap"><input type="checkbox" id="batchToggle" /><span class="switch"></span>
+            <span class="t-text">Batch API<span class="muted" id="batchHint">async, ~50% off where offered</span></span></label>
+        </div>
+
+        <div class="divider"></div>
+
+        <details class="estimator">
+          <summary>Estimate tokens from text</summary>
+          <textarea id="estText" placeholder="Paste a sample prompt to approximate its token count..."></textarea>
+          <div class="est-out"><span id="estCount" class="mono">0 tokens</span><button type="button" class="est-apply" id="estApply">Use as input</button></div>
+        </details>
+      </form>
+
+      <!-- READOUT -->
+      <div class="panel readout" id="readout">
+        <div class="readout-top">
+          <span class="model-tag"><span class="dot"></span><span id="roModel">Claude Sonnet 4.6</span><span class="unverified" id="roUnverified" hidden>unverified</span></span>
+          <span class="bignum-label" id="roUnit">estimated monthly</span>
+        </div>
+
+        <div>
+          <div class="bignum"><span class="cur">$</span><span class="val" id="roMonthly">0</span><span class="per">/ month</span></div>
+          <p class="subline"><span class="mono" id="roPerUnit">$0</span> <span id="roPerUnitLabel">per conversation</span>, across <span class="mono" id="roVolume">0</span> <span id="roVolumeUnit">conversations</span></p>
+        </div>
+
+        <div>
+          <div class="costbar" id="roBar" aria-hidden="true"></div>
+          <div class="barkey" id="roBarKey" aria-hidden="true"></div>
+        </div>
+
+        <div class="ladder">
+          <div><div class="l-k" id="roLK1">per conversation</div><div class="l-v mono" id="roL1">$0</div></div>
+          <div><div class="l-k">per day</div><div class="l-v mono" id="roDaily">$0</div></div>
+          <div><div class="l-k">per year</div><div class="l-v mono" id="roAnnual">$0</div></div>
+        </div>
+
+        <p class="advice" id="roAdvice" role="status">Pick a workload to see the estimate.</p>
+
+        <div class="actions">
+          <button type="button" class="btn primary" id="shareBtn">Copy share link</button>
+          <button type="button" class="btn" id="printBtn">Save as PDF</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPARISON -->
+  <section class="band wrap" id="compare">
+    <div class="section-head">
+      <h2>The same workload, every provider</h2>
+      <p>Your exact token pattern, re-priced across models and ranked by real monthly cost. Caching and batch toggles above flow straight into this table.</p>
+    </div>
+    <div class="panel compare-panel">
+      <div class="cmp-controls" id="cmpControls" aria-label="Models to compare"></div>
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th scope="col">Model</th>
+            <th scope="col" class="num">Per <span id="cmpUnit">unit</span></th>
+            <th scope="col" class="cmp-bar-cell" aria-label="Monthly cost"></th>
+            <th scope="col" class="num">Monthly</th>
+            <th scope="col" class="num">vs best</th>
+          </tr>
+        </thead>
+        <tbody id="cmpRows"></tbody>
+      </table>
+      <p class="cmp-note" id="cmpNote"></p>
+    </div>
+  </section>
+
+  <!-- CONTEXT GROWTH (the differentiator) -->
+  <section class="band wrap" id="growth">
+    <div class="section-head">
+      <h2 id="growthTitle">The agent tax: context that compounds</h2>
+      <p id="growthLede">Every turn re-sends the whole conversation, so the tokens you pay for grow each turn and the cost curves upward, not in a straight line. This is the bill a per-step estimate hides.</p>
+    </div>
+    <div class="curve-wrap">
+      <div class="panel curve-card">
+        <h3>Cost per <span id="curveUnit">conversation</span>, turn by turn</h3>
+        <p class="ch-sub">Cumulative spend as the context grows, with prompt caching on versus off.</p>
+        <div id="curveSvg"></div>
+        <div class="curve-legend">
+          <span><i style="background:var(--c-input)"></i>No caching</span>
+          <span><i style="background:var(--accent)"></i>With caching</span>
+        </div>
+      </div>
+      <div class="insight-list" id="insights"></div>
+    </div>
+  </section>
+
+  <!-- BREAKDOWN -->
+  <section class="band wrap" id="breakdown">
+    <div class="section-head">
+      <h2>Where the money goes</h2>
+      <p>The same estimate, split into the four things you actually pay for, per unit and per month.</p>
+    </div>
+    <div class="ledger-grid">
+      <div class="panel ledger">
+        <h3>Per <span id="ledUnit">unit</span></h3>
+        <div id="ledPerUnit"></div>
+      </div>
+      <div class="panel ledger">
+        <h3>Per month</h3>
+        <div id="ledMonthly"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PARTNERS (monetisation) -->
+  <section class="band wrap partners" id="partners">
+    <div class="section-head">
+      <h2>Once you know the number</h2>
+      <p>These are the tools teams reach for next, to cut the bill or watch it in production. <span class="muted">Sponsored slots, marked below.</span></p>
+    </div>
+    <div class="partner-grid">
+      <a class="partner-card" href="#" rel="sponsored nofollow" data-partner="gateway">
+        <span class="pk">Route &amp; save</span>
+        <span class="pt">Model gateways</span>
+        <span class="pd">Send each request to the cheapest model that clears the bar, with caching and fallback built in.</span>
+        <span class="pc">Compare gateways</span>
+      </a>
+      <a class="partner-card" href="#" rel="sponsored nofollow" data-partner="observability">
+        <span class="pk">Watch it live</span>
+        <span class="pt">LLM observability</span>
+        <span class="pd">Trace real token spend per request and per user once you ship, so the estimate meets reality.</span>
+        <span class="pc">Compare tools</span>
+      </a>
+      <a class="partner-card" href="#" rel="sponsored nofollow" data-partner="vectordb">
+        <span class="pk">For RAG</span>
+        <span class="pt">Vector databases</span>
+        <span class="pd">Retrieval is the biggest hidden input cost in RAG. A tighter index means fewer tokens per query.</span>
+        <span class="pc">Compare options</span>
+      </a>
+    </div>
+    <p class="disclosure">When these links go live, some are paid partnerships, marked <code>rel="sponsored"</code>. They never change the numbers above. We only list tools a team that just sized its LLM bill would actually want next.</p>
+  </section>
+
+  <!-- METHOD -->
+  <section class="band wrap" id="how-it-works">
+    <div class="section-head">
+      <h2>How the estimate is built</h2>
+      <p>Four token streams, one price each. The work is in counting the tokens honestly for each scenario, especially when context grows or a prefix repeats.</p>
+    </div>
+    <div class="method-grid">
+      <div class="method-block">
+        <h3>The cost of one call</h3>
+        <div class="eq">cost = fresh_input x in + cache_read x read<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ cache_write x write + output x out</div>
+        <ul>
+          <li><strong>Fresh input</strong> is billed at the model's input price.</li>
+          <li><strong>Cache read</strong> is the repeated prefix served from cache, around <code>0.1x</code> input on most providers.</li>
+          <li><strong>Cache write</strong> stores the prefix. Anthropic charges a one-off premium (<code>1.25x</code> input); OpenAI, Google, xAI and DeepSeek cache automatically with no write premium.</li>
+          <li><strong>Batch</strong> takes about 50% off input and output on the async endpoint where a provider offers one.</li>
+        </ul>
+      </div>
+      <div class="method-block">
+        <h3>Why agents cost more than they look</h3>
+        <p>In a chat or agent loop, every turn re-sends the system prompt plus the entire conversation so far plus the new message. The history grows by one turn each step, so the input tokens billed per turn keep rising and the running total curves upward.</p>
+        <p>A 12-step agent that adds 1,600 tokens of context per step does not bill 12 small prompts, it bills a prompt that grows toward 20,000 tokens, again and again. TokenTally sums every turn explicitly, then shows how much prompt caching claws back.</p>
+        <p class="src">Prices per provider were read from official pricing pages on <span id="srcDate" class="mono">2026-06-13</span>. <span id="srcLinks"></span></p>
+      </div>
+    </div>
+    <details class="rates method-block" style="margin-top:18px">
+      <summary>What is and isn't modelled</summary>
+      <ul>
+        <li>Token counts entered are processed as-is; the text estimator uses the common four-characters-per-token approximation for English and is a guide, not a real tokeniser.</li>
+        <li>Gemini's per-hour cache storage fee and its over-200K-token tier premium are not modelled; the standard tier is used.</li>
+        <li>Image, audio and embedding tokens, fine-tuning, and long-context surcharges are out of scope for now.</li>
+        <li>Prices marked <span class="unverified">unverified</span> came from secondary sources or were inferred from a family pattern. Always confirm against the provider before budgeting.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- FAQ -->
+  <section class="band wrap" id="faq">
+    <div class="section-head"><h2>Questions developers ask</h2></div>
+    <div class="faq-list">
+      <details>
+        <summary>How much does prompt caching actually save?</summary>
+        <p>On a repeated prefix it is dramatic, because cache reads run at roughly a tenth of the input price. The catch is the write: you pay a premium (Anthropic) or full price once (OpenAI, Google, xAI, DeepSeek) before the cheap reads start. For one-off prompts caching can cost more than it saves; for a long chat, an agent loop or a fixed RAG template it usually pays for itself within a couple of turns. Toggle caching on and off and watch the curve.</p>
+      </details>
+      <details>
+        <summary>Why do agent and chatbot costs grow faster than the number of turns?</summary>
+        <p>Because each turn re-sends everything before it. Turn one pays for a small prompt; turn ten pays for the system prompt plus nine turns of history plus the new message. The history grows linearly, but since you pay for it again every turn, the cumulative cost grows roughly with the square of the turns. A flat "calls times average tokens" estimate, which is what most calculators use, systematically under-counts long runs.</p>
+      </details>
+      <details>
+        <summary>What is the batch API discount?</summary>
+        <p>Several providers (Anthropic, OpenAI, Google, Mistral, Amazon Bedrock) run an asynchronous batch endpoint that returns within 24 hours and costs about 50% less on input and output. It is ideal for classification, extraction, evaluation and any offline job that does not need an instant answer. xAI, DeepSeek, Cohere and serverless Llama hosts did not list a batch discount at the time of writing.</p>
+      </details>
+      <details>
+        <summary>Which model is cheapest for my use case?</summary>
+        <p>It depends on the shape of your workload, not just the headline price. A model with cheap input but pricey output loses on long answers; a model with no caching loses on repeated prefixes; the cheapest sticker price can still lose once batch or caching is in play. That is why the comparison table re-prices your exact token pattern across providers rather than ranking list prices.</p>
+      </details>
+      <details>
+        <summary>How accurate are these numbers?</summary>
+        <p>The maths is unit-tested against hand-worked examples, and prices were taken from each provider's own pricing page on the date shown. It is a planning estimate: real bills move with your actual token counts, cache hit rates, retries and any negotiated rates. Treat it as a close model, then verify against a provider invoice once you are live.</p>
+      </details>
+      <details>
+        <summary>Do you store my numbers?</summary>
+        <p>No. Everything runs in your browser. Nothing is sent to a server, there is no account, and the only thing that leaves the page is the share link you choose to copy, which encodes your inputs in the URL.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap foot-grid">
+    <div>
+      <span class="brand-name">Token<b>Tally</b></span>
+      <p class="foot-note">An LLM API cost calculator that models caching, batch and agent context growth, not just tokens times price.</p>
+    </div>
+    <p class="disclaimer">This tool gives an estimate for planning only. It is not financial advice and may not reflect your real usage, cache behaviour, retries or negotiated pricing. Provider prices change often; the figures here were last verified on the date shown and some are marked unverified. Always confirm against the provider before committing a budget.</p>
+  </div>
+  <p class="wrap foot-meta">Built as an open project. Prices last verified June 2026. <a href="#how-it-works">Sources</a></p>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
