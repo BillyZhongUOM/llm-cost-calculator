@@ -18,6 +18,7 @@ import { MODELS, byId, DEFAULT_MODEL_ID, DEFAULT_COMPARE_IDS, PROVIDERS } from "
 const SONNET = { inputPerM: 3, outputPerM: 15, cacheReadPerM: 0.3, cacheWritePerM: 3.75, batchDiscount: 0.5 };
 const HAIKU = { inputPerM: 1, outputPerM: 5, cacheReadPerM: 0.1, cacheWritePerM: 1.25, batchDiscount: 0.5 };
 const NOCACHE = { inputPerM: 3, outputPerM: 15, cacheReadPerM: null, cacheWritePerM: null, batchDiscount: 0 };
+const NOCACHE_BATCH = { inputPerM: 3, outputPerM: 15, cacheReadPerM: null, cacheWritePerM: null, batchDiscount: 0.5 };
 
 let pass = 0;
 let fail = 0;
@@ -53,6 +54,12 @@ approx(
   "uncacheable model folds cache split to input price",
   callCost({ input: 1000, output: 0, cacheRead: 800 }, NOCACHE).usd,
   0.003
+);
+// regression: uncacheable + batch must discount the fallback read/write (else over-charge)
+approx(
+  "uncacheable + batch discounts the input-priced fallback",
+  callCost({ input: 1000, output: 0, cacheRead: 800 }, NOCACHE_BATCH, { batch: true }).usd,
+  0.0015
 );
 approx("conservation: parts sum to usd", (() => {
   const c = callCost({ input: 1000, output: 500, cacheRead: 800, cacheWrite: 0 }, SONNET);
@@ -108,6 +115,18 @@ ok("chat exposes a per-turn curve", Array.isArray(chat.curve) && chat.curve.leng
 ok("curve is cumulative", chat.curve[1].cumulativeUsd > chat.curve[0].cumulativeUsd);
 eq("uncacheable model reports cachingSupported=false", compute({ scenario: "simple", volume: 1, simple: { inputTokens: 100, outputTokens: 100 } }, NOCACHE).cachingSupported, false);
 eq("zero volume → zero monthly", compute({ scenario: "simple", volume: 0, simple: { inputTokens: 100, outputTokens: 100 } }, SONNET).monthly.usd, 0);
+// regression: an uncacheable model in a caching+batch batch-job must equal the caching-off price
+const bJob = { scenario: "batch", volume: 1, batch: { templateTokens: 600, itemTokens: 350, outputTokens: 40, cacheHitRate: 0.95 } };
+approx(
+  "uncacheable+batch: caching toggle changes nothing",
+  compute({ ...bJob, caching: true, batch: true }, NOCACHE_BATCH).monthly.usd,
+  compute({ ...bJob, caching: false, batch: true }, NOCACHE_BATCH).monthly.usd,
+  1e-9
+);
+// regression: per-turn curve cumulative must not drift upward on tiny costs
+const tiny = { inputPerM: 0.05, outputPerM: 0.4, cacheReadPerM: null, cacheWritePerM: null, batchDiscount: 0 };
+const tinyChat = compute({ scenario: "chat", volume: 1, caching: false, chat: { systemTokens: 10, userTokens: 0, assistantTokens: 0, turns: 100 } }, tiny);
+approx("curve final cumulative == per-unit (no rounding drift)", tinyChat.curve[99].cumulativeUsd, tinyChat.perUnit.usd, 1e-9);
 
 console.log("\n— compareModels: ranking —");
 const cmp = compareModels({ scenario: "simple", volume: 1000, simple: { inputTokens: 1000, outputTokens: 500 } }, [SONNET, HAIKU]);

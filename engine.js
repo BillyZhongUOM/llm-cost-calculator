@@ -69,18 +69,23 @@ export function callCost(call, price, { batch = false } = {}) {
   const fresh = Math.max(0, input - cacheRead - cacheWrite);
   const output = Math.max(0, call.output || 0);
 
+  const cacheable = price.cacheReadPerM != null;
   const readPerM = price.cacheReadPerM ?? price.inputPerM;
   const writePerM = price.cacheWritePerM ?? price.inputPerM;
 
   let inCost = fresh * price.inputPerM;
   let outCost = output * price.outputPerM;
-  const readCost = cacheRead * readPerM;
-  const writeCost = cacheWrite * writePerM;
+  let readCost = cacheRead * readPerM;
+  let writeCost = cacheWrite * writePerM;
 
   if (batch && price.batchDiscount) {
-    const keep = 1 - price.batchDiscount; // discount applies to standard input + output only
+    const keep = 1 - price.batchDiscount; // discount applies to standard input + output
     inCost *= keep;
     outCost *= keep;
+    // When the model has no caching, read/write fell back to the input price, so those tokens
+    // are really standard input and the batch discount must apply to them too (else an
+    // uncacheable model in a caching+batch comparison is silently over-charged).
+    if (!cacheable) { readCost *= keep; writeCost *= keep; }
   }
 
   // Keep full precision internally. Rounding per call and THEN multiplying by a large monthly
@@ -224,8 +229,8 @@ export function compute(input, price) {
     let cumulative = 0;
     curve = calls.map((c, i) => {
       const cc = callCost(c, price);
-      cumulative = round(cumulative + cc.usd);
-      return { turn: i + 1, usd: cc.usd, cumulativeUsd: cumulative, promptTokens: cc.promptTokens };
+      cumulative += cc.usd; // accumulate raw; round only the stored display value (no per-turn drift)
+      return { turn: i + 1, usd: round(cc.usd, 8), cumulativeUsd: round(cumulative, 8), promptTokens: cc.promptTokens };
     });
   } else {
     let call;
